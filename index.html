@@ -609,7 +609,7 @@ $("go").addEventListener("click",async function(){
   var btn=$("go");btn.disabled=true;msg("Génération…");
   try{
     var n=new Date(),hms=pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds());
-    var doc=build(d),name="Demande_travaux_"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
+    var doc=build(d),name="DT_"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
     var buf=doc.output("arraybuffer"),dl=null;
     try{dl=await claude.use("downloads")}catch(x){}
     if(dl){
