@@ -640,7 +640,7 @@ async function run(withMail){
   setBtns(true);msg("Génération…");
   try{
     var n=new Date(),hms=pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds());
-    var doc=build(d),name="DT"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
+    var doc=build(d),name="DT-"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
     var buf=doc.output("arraybuffer");
     if(!withMail){
       if(await savePdf(buf,name)){msg("PDF prêt : "+name);resetDt()}
