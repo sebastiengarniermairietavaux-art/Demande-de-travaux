@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="noel">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,6 +42,26 @@ button:disabled{opacity:.6}
 .bart{flex-basis:100%;text-align:center;font-weight:700;font-size:.95rem;color:var(--mu)}
 .bar button{margin:0;flex:1}
 #gomail{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+
+/* ===== THÈME DE NOËL : pour l'enlever, retirer class="noel" sur la balise <html> ===== */
+:root.noel{--bg:#f7f3ec;--card:#fffdf8;--tx:#2a1a14;--mu:#6b5a4e;--bd:#e3d6c3;--ac:#b3202a;--ac-tx:#fff;--ac2:#1d6b3a;--or:#c99a2e}
+@media (prefers-color-scheme:dark){:root.noel:not([data-theme="light"]){--bg:#0f1a14;--card:#16241c;--tx:#f3ece2;--mu:#b5a998;--bd:#2f4337;--ac:#e0434e;--ac-tx:#fff;--ac2:#4fb276;--or:#e2b850}}
+:root.noel[data-theme="dark"]{--bg:#0f1a14;--card:#16241c;--tx:#f3ece2;--mu:#b5a998;--bd:#2f4337;--ac:#e0434e;--ac-tx:#fff;--ac2:#4fb276;--or:#e2b850}
+.noel h1{color:var(--ac)}
+.noel h1::before{content:"🎄 "}
+.noel h1::after{content:" 🎁"}
+.noel .card{position:relative;overflow:hidden;padding-top:22px}
+.noel .card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;
+  background:repeating-linear-gradient(90deg,var(--ac) 0 18px,var(--or) 18px 24px,var(--ac2) 24px 42px,var(--or) 42px 48px)}
+.noel #gomail{color:var(--ac2);border-color:var(--ac2)}
+.noel .bart::before{content:"⭐ "}
+.noel .bart::after{content:" ⭐"}
+.neige{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.neige span{position:absolute;top:-30px;color:#7fa9d6;opacity:.6;animation:tombe linear infinite;user-select:none}
+.noel main{position:relative;z-index:1}
+@media (prefers-color-scheme:dark){.neige span{color:#fff}}
+@keyframes tombe{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.neige{display:none}}
 </style>
 </head>
 <body>
@@ -466,6 +486,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
+// Neige (thème de Noël uniquement)
+if(document.documentElement.classList.contains("noel")){
+  var nz=document.createElement("div");nz.className="neige";nz.setAttribute("aria-hidden","true");
+  for(var k=0;k<28;k++){var f=document.createElement("span");f.textContent=k%3?"❄":"•";
+    f.style.left=(Math.random()*100)+"%";f.style.fontSize=(8+Math.random()*14)+"px";
+    f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*18)+"s";
+    f.style.setProperty("--dx",(Math.random()*80-40)+"px");nz.appendChild(f)}
+  document.body.insertBefore(nz,document.body.firstChild);
+}
 var msg=function(t){$("msg").textContent=t};
 var today=new Date(),pad=function(n){return String(n).padStart(2,"0")};
 $("date").value=today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
@@ -640,7 +669,7 @@ async function run(withMail){
   setBtns(true);msg("Génération…");
   try{
     var n=new Date(),hms=pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds());
-    var doc=build(d),name="DT-"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
+    var doc=build(d),name="Demande_travaux_"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
     var buf=doc.output("arraybuffer");
     if(!withMail){
       if(await savePdf(buf,name)){msg("PDF prêt : "+name);resetDt()}
