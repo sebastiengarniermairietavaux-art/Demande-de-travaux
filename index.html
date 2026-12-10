@@ -38,7 +38,10 @@ button{width:100%;margin-top:18px;font:inherit;font-weight:700;padding:14px;bord
 button:disabled{opacity:.6}
 #msg{margin-top:12px;color:var(--mu);font-size:.92rem;text-align:center;min-height:1.3em}
 .bar{position:sticky;bottom:0;display:flex;gap:10px;margin:16px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--bd)}
+.bar{flex-wrap:wrap}
+.bart{flex-basis:100%;text-align:center;font-weight:700;font-size:.95rem;color:var(--mu)}
 .bar button{margin:0;flex:1}
+#gomail{background:transparent;color:var(--ac);border:1px solid var(--ac)}
 </style>
 </head>
 <body>
@@ -59,7 +62,7 @@ button:disabled{opacity:.6}
 <input id="fileGal" type="file" accept="image/*" hidden>
 <div id="msg" role="status"></div>
 </div>
-<div class="bar"><button id="go" type="button">Générer le PDF</button></div>
+<div class="bar"><div class="bart">Générer le PDF</div><button id="go" type="button">PDF seul</button><button id="gomail" type="button">PDF envoi / mail</button></div>
 </main>
 <script>/** @license
  *
@@ -512,7 +515,8 @@ $("descriptif").addEventListener("input",updateCnt);
 function resetDt(){$("descriptif").value="";$("lieu").value="";photos=[];renderPh()}
 $("addgal").addEventListener("click",function(){$("fileGal").value="";$("fileGal").click()});
 var busy=0;
-function endBusy(){busy--;if(busy<=0){busy=0;$("go").disabled=false}}
+function setBtns(v){$("go").disabled=v;$("gomail").disabled=v}
+function endBusy(){busy--;if(busy<=0){busy=0;setBtns(false)}}
 function addPhoto(src,w,h){
   if(photos.length>=2)return;
   var M=1000,s=Math.min(1,M/Math.max(w,h)),W=Math.max(1,Math.round(w*s)),H=Math.max(1,Math.round(h*s)),
@@ -532,7 +536,7 @@ function viaImg(f){
 }
 function onFile(){
   var f=this.files&&this.files[0];if(!f||photos.length>=2)return;
-  busy++;$("go").disabled=true;msg("Traitement de la photo…");
+  busy++;setBtns(true);msg("Traitement de la photo…");
   var p;
   if(window.createImageBitmap){
     p=createImageBitmap(f,{imageOrientation:"from-image"}).then(function(b){addPhoto(b,b.width,b.height);if(b.close)b.close()}).catch(function(){return viaImg(f)});
@@ -599,29 +603,74 @@ function build(d){
 
 function safe(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,40)}
 
-$("go").addEventListener("click",async function(){
+function saveLocal(buf,name){
+  var url=URL.createObjectURL(new Blob([buf],{type:"application/pdf"})),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},60000);
+}
+async function savePdf(buf,name){
+  var dl=null;
+  try{dl=await claude.use("downloads")}catch(x){}
+  if(dl){
+    try{await dl.save({filename:name,data:buf});return true}
+    catch(err){msg(err&&err.code==="declined"?"Enregistrement annulé.":"Enregistrement impossible : "+(err&&err.message||"erreur"));return false}
+  }
+  saveLocal(buf,name);return true;
+}
+function mailInfo(d,name){
+  var sub="Demande de travaux – "+d.lieu+" – "+fr(d.date);
+  var body="Bonjour,\n\nVeuillez trouver ci-joint la demande de travaux :\n"+
+    "- Date : "+fr(d.date)+"\n- Émetteur : "+d.emetteur+"\n- Lieu : "+d.lieu+"\n\n"+d.descriptif+
+    "\n\nFichier : "+name+"\n\nCordialement,\n"+d.emetteur;
+  return {sub:sub,body:body};
+}
+function openMailto(m){
+  var a=document.createElement("a");
+  a.href="mailto:?subject="+encodeURIComponent(m.sub)+"&body="+encodeURIComponent(m.body);
+  a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+}
+
+async function run(withMail){
   var d={date:$("date").value,emetteur:$("emetteur").value.trim(),lieu:$("lieu").value.trim(),descriptif:$("descriptif").value.trim(),photos:photos};
   if(!d.date||!d.emetteur||!d.lieu||!d.descriptif){msg("Merci de remplir les quatre champs.");return}
   var mm=measure(d.descriptif,photos.length);
   if(mm&&!mm.ok){msg("Descriptif trop long pour tenir dans la fiche : raccourcissez-le ou retirez une photo.");return}
   if(!window.jspdf){msg("Bibliothèque PDF non chargée, vérifiez la connexion.");return}
   try{localStorage.setItem("dt_emetteur",d.emetteur);lockEm()}catch(x){}
-  var btn=$("go");btn.disabled=true;msg("Génération…");
+  setBtns(true);msg("Génération…");
   try{
     var n=new Date(),hms=pad(n.getHours())+pad(n.getMinutes())+pad(n.getSeconds());
-    var doc=build(d),name="DT_"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
-    var buf=doc.output("arraybuffer"),dl=null;
-    try{dl=await claude.use("downloads")}catch(x){}
-    if(dl){
-      try{await dl.save({filename:name,data:buf});msg("PDF prêt : "+name);resetDt()}
-      catch(err){msg(err&&err.code==="declined"?"Enregistrement annulé.":"Enregistrement impossible : "+(err&&err.message||"erreur"))}
+    var doc=build(d),name="Demande_travaux_"+d.date+(safe(d.lieu)?"_"+safe(d.lieu):"")+"_"+hms+".pdf";
+    var buf=doc.output("arraybuffer");
+    if(!withMail){
+      if(await savePdf(buf,name)){msg("PDF prêt : "+name);resetDt()}
     }else{
-      var url=URL.createObjectURL(new Blob([buf],{type:"application/pdf"})),a=document.createElement("a");
-      a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();msg("PDF généré : "+name);resetDt();
+      var m=mailInfo(d,name),shared=false,file=null;
+      // 1) Partage natif (mobile, Windows/Edge/Chrome) : le PDF est joint automatiquement
+      try{file=new File([buf],name,{type:"application/pdf"})}catch(x){}
+      if(file&&navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){
+        try{
+          await navigator.share({files:[file],title:m.sub,text:m.body});
+          shared=true;msg("PDF partagé : "+name);resetDt();
+        }catch(err){
+          if(err&&err.name==="AbortError"){msg("Envoi annulé.");setBtns(false);return}
+          // partage refusé par le navigateur : on passe à la solution de secours
+        }
+      }
+      // 2) Secours : enregistrement du PDF + ouverture de la messagerie, PDF à joindre
+      if(!shared){
+        if(await savePdf(buf,name)){
+          openMailto(m);
+          msg("PDF enregistré ("+name+") : joignez-le au mail qui vient de s’ouvrir.");
+          resetDt();
+        }
+      }
     }
   }catch(err){msg("Erreur : "+(err&&err.message||err))}
-  btn.disabled=false;
-});
+  setBtns(false);
+}
+$("go").addEventListener("click",function(){run(false)});
+$("gomail").addEventListener("click",function(){run(true)});
 })();
 </script>
 </body>
