@@ -1,9 +1,76 @@
 <!DOCTYPE html>
-<html lang="fr" class="noel">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Demande de travaux</title>
+<script>
+/* =====================================================================
+   THÈMES SAISONNIERS
+   TEST_THEMES = 0 : mode automatique selon la date
+                     janvier = Nouvel an · 14 février = Saint-Valentin
+                     octobre = Octobre Rose · novembre = Novembre Bleu
+                     décembre = Noël · le reste de l'année = thème normal
+   TEST_THEMES = 1 : mode test, les thèmes défilent toutes les 5 secondes
+   ===================================================================== */
+var TEST_THEMES = 0;
+
+(function(){
+  var an=new Date().getFullYear()+(new Date().getMonth()===11?1:0);
+  var THEMES={
+    noel:    {nom:"Noël",          ban:"Joyeuses fêtes !",                 p:{ch:["❄","❄","•"],col:["#7fa9d6","#a9c8ea"],n:28}},
+    nouvelan:{nom:"Nouvel an",     ban:"Bonne année "+an+" !",             p:{cf:true,col:["#d4af37","#c0c0c0","#e0b84a","#6d7fb8","#e05a8a"],n:36}},
+    valentin:{nom:"Saint-Valentin",ban:"Joyeuse Saint-Valentin",           p:{ch:["♥","♥","❤"],col:["#e0567a","#c8173c","#ff8fab"],n:24}},
+    rose:    {nom:"Octobre Rose",  ban:"Octobre Rose · dépistage du cancer du sein",p:{ch:["✿","♥","•"],col:["#e85a9b","#f4a6c8","#d6337f"],n:24}},
+    bleu:    {nom:"Novembre Bleu", ban:"Novembre Bleu · santé masculine",  p:{ch:["•","●","✦"],col:["#5aa2ef","#1d5fa8","#9cc8f5"],n:26,up:true}}
+  };
+  var ORDRE=["noel","nouvelan","valentin","rose","bleu",""];
+  function auto(d){
+    var m=d.getMonth()+1,j=d.getDate();
+    if(m===12)return "noel";
+    if(m===1)return "nouvelan";
+    if(m===2&&j===14)return "valentin";
+    if(m===10)return "rose";
+    if(m===11)return "bleu";
+    return "";
+  }
+  var root=document.documentElement,cur="";
+  function setClass(t){
+    ORDRE.forEach(function(k){if(k)root.classList.remove("t-"+k)});
+    root.classList.remove("deco");
+    cur=t;if(t)root.classList.add("deco","t-"+t);
+  }
+  function decorate(){
+    var old=document.querySelector(".neige");if(old)old.remove();
+    var b=document.getElementById("banniere");
+    if(b){b.hidden=!cur;b.textContent=cur?THEMES[cur].ban:""}
+    if(TEST_THEMES){
+      var tb=document.querySelector(".testbadge");
+      if(!tb){tb=document.createElement("div");tb.className="testbadge";document.body.appendChild(tb)}
+      tb.textContent="TEST : "+(cur?THEMES[cur].nom:"thème normal");
+    }
+    if(!cur)return;
+    var c=THEMES[cur].p,nz=document.createElement("div");nz.className="neige";nz.setAttribute("aria-hidden","true");
+    for(var k=0;k<c.n;k++){
+      var f=document.createElement("span"),col=c.col[k%c.col.length];
+      if(c.cf){f.className="cf";f.style.width=(5+Math.random()*4)+"px";f.style.height=(8+Math.random()*6)+"px";f.style.background=col}
+      else{f.textContent=c.ch[k%c.ch.length];f.style.color=col;f.style.fontSize=(8+Math.random()*14)+"px"}
+      if(c.up)f.classList.add("up");
+      f.style.left=(Math.random()*100)+"%";
+      f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*18)+"s";
+      f.style.setProperty("--dx",(Math.random()*80-40)+"px");nz.appendChild(f);
+    }
+    document.body.insertBefore(nz,document.body.firstChild);
+  }
+  function apply(t){setClass(t);if(document.body)decorate()}
+
+  if(TEST_THEMES){
+    var i=0;setClass(ORDRE[0]);
+    setInterval(function(){i=(i+1)%ORDRE.length;apply(ORDRE[i])},5000);
+  }else setClass(auto(new Date()));
+  document.addEventListener("DOMContentLoaded",decorate);
+})();
+</script>
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--tx:#1b1f24;--mu:#5c6670;--bd:#cfd5db;--ac:#1f5fbf;--ac-tx:#fff;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -43,38 +110,63 @@ button:disabled{opacity:.6}
 .bar button{margin:0;flex:1}
 #gomail{background:transparent;color:var(--ac);border:1px solid var(--ac)}
 
-/* ===== THÈME DE NOËL : pour l'enlever, retirer class="noel" sur la balise <html> ===== */
-:root.noel{--bg:#f7f3ec;--card:#fffdf8;--tx:#2a1a14;--mu:#6b5a4e;--bd:#e3d6c3;--ac:#b3202a;--ac-tx:#fff;--ac2:#1d6b3a;--or:#c99a2e}
-@media (prefers-color-scheme:dark){:root.noel:not([data-theme="light"]){--bg:#0f1a14;--card:#16241c;--tx:#f3ece2;--mu:#b5a998;--bd:#2f4337;--ac:#e0434e;--ac-tx:#fff;--ac2:#4fb276;--or:#e2b850}}
-:root.noel[data-theme="dark"]{--bg:#0f1a14;--card:#16241c;--tx:#f3ece2;--mu:#b5a998;--bd:#2f4337;--ac:#e0434e;--ac-tx:#fff;--ac2:#4fb276;--or:#e2b850}
-.noel h1{color:var(--ac)}
-.noel h1::before{content:"🎄 "}
-.noel h1::after{content:" 🎁"}
-.noel .card{position:relative;overflow:hidden;padding-top:22px}
-.noel .card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;
-  background:repeating-linear-gradient(90deg,var(--ac) 0 18px,var(--or) 18px 24px,var(--ac2) 24px 42px,var(--or) 42px 48px);
-  animation:guirlande 1.6s steps(1,end) infinite}
-/* Clignotement : décalage des couleurs (chenillard) + variation de luminosité */
+/* ===== THÈMES SAISONNIERS (activés automatiquement, voir TEST_THEMES en début de fichier) ===== */
+.deco h1{color:var(--ac)}
+.ban{text-align:center;font-weight:600;font-size:.9rem;color:var(--ac2);margin:-8px 0 14px}
+.ban[hidden]{display:none}
+.deco .card{position:relative;overflow:hidden;padding-top:22px}
+.deco .card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:repeating-linear-gradient(90deg,var(--gl));animation:guirlande 1.6s steps(1,end) infinite}
 @keyframes guirlande{
   0%{background-position:0 0;filter:brightness(1.25) saturate(1.3);box-shadow:0 0 8px var(--or)}
   25%{background-position:24px 0;filter:brightness(.75);box-shadow:none}
   50%{background-position:48px 0;filter:brightness(1.25) saturate(1.3);box-shadow:0 0 8px var(--ac)}
   75%{background-position:72px 0;filter:brightness(.75);box-shadow:none}}
-@media (prefers-reduced-motion:reduce){.noel .card::before{animation:none}}
-.noel #gomail{color:var(--ac2);border-color:var(--ac2)}
-.noel .bart::before{content:"⭐ "}
-.noel .bart::after{content:" ⭐"}
+.deco #gomail{color:var(--ac2);border-color:var(--ac2)}
+.deco main{position:relative;z-index:1}
 .neige{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-.neige span{position:absolute;top:-30px;color:#7fa9d6;opacity:.6;animation:tombe linear infinite;user-select:none}
-.noel main{position:relative;z-index:1}
-@media (prefers-color-scheme:dark){.neige span{color:#fff}}
+.neige span{position:absolute;top:-30px;opacity:.65;animation:tombe linear infinite;user-select:none;line-height:1}
+.neige span.up{top:auto;bottom:-30px;animation-name:monte}
+.neige span.cf{border-radius:2px;opacity:.85}
 @keyframes tombe{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.neige{display:none}}
+@keyframes monte{to{transform:translate(var(--dx,20px),-110vh)}}
+.testbadge{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:10;background:var(--tx);color:var(--bg);font-size:.8rem;font-weight:700;padding:6px 10px;border-radius:999px;opacity:.9;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.neige{display:none}.deco .card::before{animation:none}}
+/* -- noel -- */
+:root.t-noel{--bg:#f7f3ec;--card:#fffdf8;--tx:#2a1a14;--mu:#6b5a4e;--bd:#e3d6c3;--ac:#b3202a;--ac-tx:#fff;--ac2:#1d6b3a;--or:#c99a2e;--gl:var(--ac) 0 18px,var(--or) 18px 24px,var(--ac2) 24px 42px,var(--or) 42px 48px}
+@media (prefers-color-scheme:dark){:root.t-noel:not([data-theme="light"]){--bg:#0f1a14;--card:#16241c;--tx:#f3ece2;--mu:#b5a998;--bd:#2f4337;--ac:#e0434e;--ac-tx:#fff;--ac2:#4fb276;--or:#e2b850}}
+:root.t-noel[data-theme="dark"]{--bg:#0f1a14;--card:#16241c;--tx:#f3ece2;--mu:#b5a998;--bd:#2f4337;--ac:#e0434e;--ac-tx:#fff;--ac2:#4fb276;--or:#e2b850}
+.t-noel h1::before{content:"🎄 "}.t-noel h1::after{content:" 🎁"}
+.t-noel .bart::before{content:"⭐ "}.t-noel .bart::after{content:" ⭐"}
+/* -- nouvelan -- */
+:root.t-nouvelan{--bg:#eef0f6;--card:#fff;--tx:#141a2e;--mu:#5a6178;--bd:#d3d7e3;--ac:#1b2a55;--ac-tx:#f5d77a;--ac2:#9a7414;--or:#d4af37;--gl:var(--or) 0 14px,#c0c0c0 14px 20px,var(--ac) 20px 34px,#c0c0c0 34px 40px}
+@media (prefers-color-scheme:dark){:root.t-nouvelan:not([data-theme="light"]){--bg:#0b1022;--card:#141b33;--tx:#eef0f8;--mu:#a3abc4;--bd:#2a3457;--ac:#e0b84a;--ac-tx:#0b1022;--ac2:#c9cfe0;--or:#f0d27a}}
+:root.t-nouvelan[data-theme="dark"]{--bg:#0b1022;--card:#141b33;--tx:#eef0f8;--mu:#a3abc4;--bd:#2a3457;--ac:#e0b84a;--ac-tx:#0b1022;--ac2:#c9cfe0;--or:#f0d27a}
+.t-nouvelan h1::before{content:"🥂 "}.t-nouvelan h1::after{content:" 🎆"}
+.t-nouvelan .bart::before{content:"✨ "}.t-nouvelan .bart::after{content:" ✨"}
+/* -- valentin -- */
+:root.t-valentin{--bg:#fdf1f3;--card:#fff;--tx:#3a0d18;--mu:#8a5563;--bd:#f1c9d2;--ac:#c8173c;--ac-tx:#fff;--ac2:#c23a62;--or:#f7a1b5;--gl:var(--ac) 0 16px,#fff 16px 20px,var(--or) 20px 36px,#fff 36px 40px}
+@media (prefers-color-scheme:dark){:root.t-valentin:not([data-theme="light"]){--bg:#1f0a10;--card:#2b1018;--tx:#fbe8ec;--mu:#d3a1ad;--bd:#4d2230;--ac:#ff4d6d;--ac-tx:#fff;--ac2:#ff8fab;--or:#ffc2d1}}
+:root.t-valentin[data-theme="dark"]{--bg:#1f0a10;--card:#2b1018;--tx:#fbe8ec;--mu:#d3a1ad;--bd:#4d2230;--ac:#ff4d6d;--ac-tx:#fff;--ac2:#ff8fab;--or:#ffc2d1}
+.t-valentin h1::before{content:"💘 "}.t-valentin h1::after{content:" 💝"}
+.t-valentin .bart::before{content:"❤️ "}.t-valentin .bart::after{content:" ❤️"}
+/* -- rose -- */
+:root.t-rose{--bg:#fdf2f7;--card:#fff;--tx:#3b1028;--mu:#8a5a72;--bd:#f3cfe0;--ac:#d6337f;--ac-tx:#fff;--ac2:#a8245f;--or:#f4a6c8;--gl:var(--ac) 0 16px,var(--or) 16px 32px,var(--ac2) 32px 48px,var(--or) 48px 64px}
+@media (prefers-color-scheme:dark){:root.t-rose:not([data-theme="light"]){--bg:#1e0c16;--card:#2a1220;--tx:#fbe9f2;--mu:#d2a6bc;--bd:#4a2539;--ac:#ff6fae;--ac-tx:#1e0c16;--ac2:#ffa6cd;--or:#ffd1e5}}
+:root.t-rose[data-theme="dark"]{--bg:#1e0c16;--card:#2a1220;--tx:#fbe9f2;--mu:#d2a6bc;--bd:#4a2539;--ac:#ff6fae;--ac-tx:#1e0c16;--ac2:#ffa6cd;--or:#ffd1e5}
+.t-rose h1::before{content:"🎀 "}.t-rose h1::after{content:" 🎀"}
+.t-rose .bart::before{content:"🌸 "}.t-rose .bart::after{content:" 🌸"}
+/* -- bleu -- */
+:root.t-bleu{--bg:#eef4fb;--card:#fff;--tx:#0f2238;--mu:#52657c;--bd:#cddcec;--ac:#1d5fa8;--ac-tx:#fff;--ac2:#0e3d73;--or:#7fb3e6;--gl:var(--ac) 0 16px,var(--or) 16px 32px,var(--ac2) 32px 48px,var(--or) 48px 64px}
+@media (prefers-color-scheme:dark){:root.t-bleu:not([data-theme="light"]){--bg:#0a1522;--card:#11202f;--tx:#e6eff8;--mu:#9fb3c8;--bd:#243a52;--ac:#5aa2ef;--ac-tx:#06121f;--ac2:#9cc8f5;--or:#cfe4fa}}
+:root.t-bleu[data-theme="dark"]{--bg:#0a1522;--card:#11202f;--tx:#e6eff8;--mu:#9fb3c8;--bd:#243a52;--ac:#5aa2ef;--ac-tx:#06121f;--ac2:#9cc8f5;--or:#cfe4fa}
+.t-bleu h1::before{content:"💙 "}.t-bleu h1::after{content:" 💙"}
+.t-bleu .bart::before{content:"🔹 "}.t-bleu .bart::after{content:" 🔹"}
 </style>
 </head>
 <body>
 <main>
 <h1>Demande de travaux</h1>
+<div id="banniere" class="ban" hidden></div>
 <div class="card">
 <label for="date">Date</label>
 <input id="date" type="date">
@@ -494,15 +586,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
-// Neige (thème de Noël uniquement)
-if(document.documentElement.classList.contains("noel")){
-  var nz=document.createElement("div");nz.className="neige";nz.setAttribute("aria-hidden","true");
-  for(var k=0;k<28;k++){var f=document.createElement("span");f.textContent=k%3?"❄":"•";
-    f.style.left=(Math.random()*100)+"%";f.style.fontSize=(8+Math.random()*14)+"px";
-    f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*18)+"s";
-    f.style.setProperty("--dx",(Math.random()*80-40)+"px");nz.appendChild(f)}
-  document.body.insertBefore(nz,document.body.firstChild);
-}
 var msg=function(t){$("msg").textContent=t};
 var today=new Date(),pad=function(n){return String(n).padStart(2,"0")};
 $("date").value=today.getFullYear()+"-"+pad(today.getMonth()+1)+"-"+pad(today.getDate());
